@@ -10,8 +10,8 @@ accelerators:
   - NVIDIA Tesla T4 GPU (1 chip, PyTorch FP16)
 metrics:
   - roc_auc
-  - **throughput_images_per_sec**
-  - **energy_efficiency_images_per_joule**
+  - throughput_images_per_sec
+  - energy_efficiency_images_per_joule
 date: 2026-11-30
 ---
 

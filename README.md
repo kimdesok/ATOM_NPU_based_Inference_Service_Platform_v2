@@ -14,9 +14,6 @@ metrics:
   - energy_efficiency_images_per_joule
 date: 2026-11-29
 ---
-# Return_of_ATOM_NPU_based_Inference_Service_Platform
-The 2nd year grinding of continuating the work originally introduced in the prev. repo.  This 2nd version presents mostly interesting results such as the performance comparison of IPUs, NPUs, (and GPUs-Coming soon).  Most of methods related scripts are managed in the prev. repo.
-
 # Cross-Accelerator Performance Report: Graphcore IPU vs. Rebellions NPU (`ViT-Small` on Camelyon17)
 
 This repository documents an end-to-end systems and ML benchmark evaluating **Vision Transformer (`vit_small_patch16_224`)** on binary breast-cancer metastasis classification (**Camelyon17-WILDS**). We investigate how multi-chip spatial partitioning on **Graphcore IPUs** impacts training convergence, and how those trained checkpoints transfer to single-chip **Rebellions NPU (`.rbln`)** inference in terms of **accuracy (`ROC-AUC`)**, **image throughput (`images/sec`)**, and **energy consumption (`images/joule`)**.

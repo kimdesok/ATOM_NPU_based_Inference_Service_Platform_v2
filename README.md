@@ -80,6 +80,44 @@ To complete this cross-architecture study across **Spatial SRAM Accelerators (Gr
 | **NVIDIA A100 (1 chip, 40/80GB)** | Ampere Data-Center GPU (HBM2e) | `torch.compile` (`FP16/BF16`) | *Pending* | *Pending* | *Pending* | Planned |
 
 ---
+## 5. Rebellions ATOM NPU Inference Platform & Compiler Fidelity Analysis
+
+Beyond offline benchmark scripts, this repository includes a full-stack **Streamlit & FastAPI Inference Platform** designed for interactive model validation, `.rbln` compilation management, and Human-in-the-Loop (HITL) pathology patch inspection.
+
+### A. Platform Architecture & Interactive Workflow
+
+1. **Dual-Backend Execution & Dataset Registry (`Execution & Dataset`)**
+   * Supports both **Local RBLN Runtime** execution and remote **FastAPI Server** dispatch (`POST /predict`), displaying real-time dataset metadata (`split`, patch dimensions, `NHWC` layout, and normalization rules).
+   * Includes dedicated workflows for **Inference**, **Batch-compile (to `.rbln`)**, and an **HITL Dashboard**.
+
+   ![Execution and Dataset Setup](assets/ui_01_execution_dataset.png)
+
+2. **Automated `.rbln` Tensor & Compatibility Verification (`Model Selection`)**
+   * Scans compiled `.rbln` binaries, inspects model rank, input shape, and `dtype`, and runs pre-flight compatibility checks (spatial dimensions, `NHWC → NCHW` layout conversion, and `float16 → float32` interface alignment) before execution.
+
+   ![Model Selection and Compatibility](assets/ui_02_model_compatibility.png)
+
+3. **Configurable Evaluation, Visual Patch Inspection & Telemetry Logging**
+   * Provides selectable evaluation batch sizes (`Quick 20` up to `Full`), dynamic decision-threshold tuning, and a visual **Patch Prediction Gallery** highlighting True/False Positives and Negatives for qualitative pathology error analysis.
+   * Logs every run (`accuracy`, `precision`, `recall`, `F1`, `ROC-AUC`, confusion matrix counts, `ms/image`, `img/s`, and board power telemetry) into a persistent **Performance History** table.
+
+   | Run Configuration & History | Visual Patch Inspection Gallery |
+   | :---: | :---: |
+   | ![Run Config and History](assets/ui_03_run_config_history.png) | ![Patch Prediction Gallery](assets/ui_04_patch_gallery_hitl.png) |
+
+---
+
+### B. Cross-Accelerator Logit Fidelity (`PyTorch FP32` vs. `Rebellions RBLN`)
+
+To verify numerical equivalence beyond aggregate `ROC-AUC` metrics, we compared raw class logits produced by native **PyTorch** against compiled **Rebellions `.rbln`** binaries across upstream training topologies (`1`, `2`, `4`, and `8` IPU stages):
+
+| High-Confidence Separation Across Stages (`1, 2, 4, 8`) | Precision & Domain-Shift Sensitivity Across Stages (`1, 2, 4, 8`) |
+| :---: | :---: |
+| ![Logit Correlation Clean](assets/plot_01_logit_fidelity_clean.png) | ![Logit Correlation Shift](assets/plot_02_logit_fidelity_shift.png) |
+
+* **Linear Logit Preservation:** Across single-stage (`1`) and multi-stage (`2`, `4`, `8`) partitions, `.rbln` compiled outputs maintain strong linear correlation with PyTorch reference logits, cleanly separating **True Negative** (blue, bottom-left quadrant) and **True Positive** (orange, top-right quadrant) predictions across the `0.0` decision boundary.
+* **Diagnostic Value of Logit Scatter Plots:** Plotting raw logits immediately exposes subtle quantization dispersion or preprocessing shifts (right panel) before they degrade downstream thresholded metrics (`F1` / `Recall`), validating the deterministic preprocessing and compilation pipeline used in Section 1.
+
 
 ## 5. Artifacts & Acknowledgments
 

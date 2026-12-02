@@ -30,30 +30,31 @@ All six checkpoints were trained on Graphcore IPUs across distinct pipeline/data
 
 | Parallel Mode | IPU Topology (`Stages × RF`) | Eff. Batch | IPU `ROC-AUC` | NPU `ROC-AUC` | T4 `ROC-AUC` | IPU `img/s` | NPU `img/s` | T4 `img/s` | IPU `img/J` | NPU `img/J` | T4 `img/J` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`model0`** | `4 × 1` (4 IPUs) | 8 | 0.9883 | 0.9886 | 0.9904 | 590.4 | 671.3 | 685.2 | **2.41** | **14.1** | 12.17 |
-| **`model1`** | `8 × 1` (8 IPUs) | 32 | 0.9814 | 0.9858 | 0.9914 | 596.1 | 681.4 | 722.8 | 1.39 | 14.0 | 12.52 |
-| **`hybrid0`** | `4 × 2` (8 IPUs) | 32 | 0.9593 | 0.9649 | 0.9922 | 595.9 | **688.7** | **725.0** | 1.34 | **14.1** | 12.64 |
-| **`hybrid1`** | `4 × 2` (8 IPUs) | 64 | 0.9651 | 0.9718 | 0.9919 | 575.6 | 680.1 | 722.2 | 1.35 | 14.0 | **12.67** |
-| **`hybrid2`** | `2 × 4` (8 IPUs) | 32 | **0.9909** | **0.9931** | **0.9928** | 669.8 | 673.9 | 709.6 | 1.48 | 13.9 | 12.50 |
-| **`data`** | `1 × 8` (8 IPUs) | 32 | 0.9638 | 0.9722 | 0.9761 | **749.6** | 675.2 | 705.5 | 1.66 | 13.9 | 12.09 |
+| **`model0`** | `4 × 1` (4 IPUs) | 8 | 0.9883 | 0.9888 | 0.9904 | 590.4 | 1064.5 | 685.2 | **2.41** | **19.44** | 12.17 |
+| **`model1`** | `8 × 1` (8 IPUs) | 32 | 0.9814 | 0.9865 | 0.9914 | 596.1 | 1061.1 | 722.8 | 1.39 | 19.01 | 12.52 |
+| **`hybrid0`** | `4 × 2` (8 IPUs) | 32 | 0.9593 | 0.9691 | 0.9922 | 595.9 | **1063.3** | **725.0** | 1.34 | **18.99** | 12.64 |
+| **`hybrid1`** | `4 × 2` (8 IPUs) | 64 | 0.9651 | 0.9748 | 0.9919 | 575.6 | 1064.3 | 722.2 | 1.35 | 18.98| **12.67** |
+| **`hybrid2`** | `2 × 4` (8 IPUs) | 32 | **0.9909** | **0.9930** | **0.9928** | 669.8 | 1062.8 | 709.6 | 1.48 | 18.99 | 12.50 |
+| **`data`** | `1 × 8` (8 IPUs) | 32 | 0.9638 | 0.9746 | 0.9761 | **749.6** | 1062.9 | 705.5 | 1.66 | 19.00 | 12.09 |
 
 ---
-
 ## 2. Three-Way Architectural Takeaways
 
 ### A. Accuracy & Cross-Platform Parity (`ROC-AUC`)
-* **`hybrid2` (`2 stages × RF=4`)** achieved peak generalization across every platform (**`0.9909` IPU**, **`0.9931` NPU**, **`0.9928` T4**) by pairing frequent optimizer updates (`Eff. Batch = 32`) with shallow 2-stage SRAM partitioning.
+* **`hybrid2` (`2 stages × RF=4`)** achieved peak generalization across every platform (**`0.9909` IPU**, **`0.9930` NPU**, **`0.9928` T4**) by pairing frequent optimizer updates (`Eff. Batch = 32`) with shallow 2-stage SRAM partitioning.
 * Across every evaluated checkpoint, **Graphcore IPU (`FP16`)**, **Rebellions NPU (`.rbln`)**, and **NVIDIA T4 (`FP16`)** maintained tight `ROC-AUC` parity, confirming lossless weight portability across `PopTorch`, `Rebellions SDK`, and `PyTorch`.
 
 ### B. Single-Stream Throughput (`images/sec` at `batch_size=1`)
-* **Single-Chip NPU vs. Single-Chip T4 Parity:** Over the full 85,054-patch test set, the **NVIDIA T4 (`685.2 – 725.0 img/s`, `1.38–1.46 ms/image`)** and **Rebellions NPU (`671.3 – 688.7 img/s`)** achieved closely matched single-stream throughput, with the T4 edging ahead by ~4–6% in steady-state throughput while the NPU maintained lower average board power.
-* **Graphcore IPU Scaling:** On the IPU cluster, reducing pipeline boundaries yielded substantial speedups—jumping from `595.9 img/s` (`4 stages`, `hybrid0`) to `669.8 img/s` (`2 stages`, `hybrid2`), and peaking at **`749.6 img/s`** in pure data-parallel mode (`1 stage × 8 replicas`, `data`), where 8 independent replicas surpassed single-chip GPU/NPU throughput.
+* **Single-Chip Rebellions NPU Leads All Platforms (`1,061.1 – 1,064.5 img/s`):** Evaluated directly in-process via `rebel.Runtime` (eliminating HTTP/FastAPI client-server overhead), a single Rebellions NPU sustained **~1,063 img/s** (`~0.94 ms/image`) across all six checkpoints—outperforming the **NVIDIA Tesla T4 (`685.2 – 725.0 img/s`) by ~47–55%** and surpassing even the **8-IPU data-parallel cluster (`749.6 img/s`) by ~42%** at `batch_size=1`.
+* **Graphcore IPU Scaling:** On the IPU cluster, reducing pipeline boundaries yielded substantial speedups—jumping from `595.9 img/s` (`4 stages`, `hybrid0`) to `669.8 img/s` (`2 stages`, `hybrid2`), and peaking at **`749.6 img/s`** in pure data-parallel mode (`1 stage × 8 replicas`, `data`), where eliminating inter-stage communication hops allowed 8 independent IPUs to edge past the single NVIDIA T4 GPU.
 
 ### C. Energy Efficiency (`images/joule`) — Iso-TDP Inference Comparison
-Comparing the **Rebellions NPU (~48W)** directly against the **NVIDIA Tesla T4 (~57W average draw, 70W TDP)** provides a fair, apples-to-apples comparison between two single-slot low-power inference accelerators, contrasted against the multi-chip **Graphcore IPU cluster (~245–478W)**:
-1. **Rebellions NPU (`13.9 – 14.1 img/J`):** Leads all platforms in energy efficiency, delivering **~11% to 16% higher `images/joule`** than the NVIDIA T4 GPU and **~5.8× to 10.5×** higher efficiency than multi-chip IPU configurations.
-2. **NVIDIA Tesla T4 (`12.09 – 12.67 img/J`):** Achieves strong efficiency on steady-state single-image (`batch_size=1`) inference at `~56–58W` board power (~48–52% GPU utilization due to `batch_size=1` kernel launch granularity).
+Comparing the **Rebellions NPU (~55–56W average draw)** directly against the **NVIDIA Tesla T4 (~56–58W average draw, 70W TDP)** provides an iso-power comparison between two single-slot low-TDP inference accelerators, contrasted against the multi-chip **Graphcore IPU cluster (~245–478W)**:
+1. **Rebellions NPU (`18.98 – 19.44 img/J`):** Leads all platforms in energy efficiency by a wide margin, delivering **~50% to 60% higher `images/joule`** than the NVIDIA T4 GPU (`12.09 – 12.67 img/J`) and **~8× to 14×** higher efficiency than multi-chip IPU configurations.
+2. **NVIDIA Tesla T4 (`12.09 – 12.67 img/J`):** Achieves solid efficiency on steady-state single-image (`batch_size=1`) inference at `~56–58W` board power (~48–52% GPU utilization due to `batch_size=1` kernel launch granularity).
 3. **Graphcore IPU (`1.34 – 2.41 img/J`):** Multi-chip pipelining incurs inter-chip communication and static board power across 4–8 chips. Within the IPU cluster, `model0` (4 active IPUs) was **~1.8× more energy-efficient** (`2.41 img/J`) than 8-IPU partitioned runs (`1.34–1.66 img/J`).
+
+
 ---
 
 ## 3. Reproducibility & Hugging Face Artifacts
